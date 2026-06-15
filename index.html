@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Semhas — Modul Donasi Terintegrasi Rekyndness.id</title>
+<style>
+  :root{
+    --dark:#071d11; --dark2:#0E2E1C; --dominant:#14432A; --emerald:#2EBE6B;
+    --emeraldDk:#1F7A45; --accent:#F0B84A; --accent2:#E0A33A;
+    --textLight:#EAF3EC; --muted:#9DB5A6; --soft:#C7DBCD;
+    --glass:rgba(255,255,255,.055); --glass2:rgba(255,255,255,.09);
+    --gb:rgba(255,255,255,.14); --glow:rgba(46,190,107,.30);
+    --head:Georgia,'Times New Roman',serif; --body:'Segoe UI',Calibri,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{background:#03100a;font-family:var(--body);color:var(--textLight);overflow:hidden;display:flex;align-items:center;justify-content:center}
+
+  #stage{position:relative;width:100vw;height:56.25vw;max-height:100vh;max-width:177.78vh;overflow:hidden;
+    background:radial-gradient(120% 120% at 80% 0%,#10402a 0%,#0b2a1a 38%,#061a10 100%);box-shadow:0 30px 90px rgba(0,0,0,.6)}
+
+  /* animated aurora background */
+  .bg{position:absolute;inset:0;z-index:0;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;will-change:transform}
+  .b1{width:42%;height:42%;left:-8%;top:-12%;background:radial-gradient(circle,#2EBE6B,transparent 70%);animation:fl1 16s ease-in-out infinite}
+  .b2{width:38%;height:38%;right:-6%;top:18%;background:radial-gradient(circle,#F0B84A,transparent 70%);opacity:.32;animation:fl2 19s ease-in-out infinite}
+  .b3{width:46%;height:46%;left:24%;bottom:-22%;background:radial-gradient(circle,#1F7A45,transparent 70%);animation:fl3 22s ease-in-out infinite}
+  @keyframes fl1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(14%,10%) scale(1.15)}}
+  @keyframes fl2{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-12%,14%) scale(1.1)}}
+  @keyframes fl3{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(10%,-12%) scale(1.2)}}
+  .grain{position:absolute;inset:0;z-index:1;opacity:.05;background-image:radial-gradient(rgba(255,255,255,.7) .5px,transparent .5px);background-size:3px 3px;pointer-events:none}
+
+  /* 3D deck */
+  #deck{position:absolute;inset:0;z-index:2;perspective:1900px;transform-style:preserve-3d}
+  .slide{position:absolute;inset:0;opacity:0;transform:translateX(72%) rotateY(-42deg) scale(.8);
+    transform-origin:center center;transition:transform .8s cubic-bezier(.22,.85,.24,1),opacity .65s ease;
+    backface-visibility:hidden;padding:0}
+  .slide.active{opacity:1;transform:none;z-index:5}
+  .slide.left{opacity:0;transform:translateX(-72%) rotateY(42deg) scale(.8)}
+  .slide.right{opacity:0;transform:translateX(72%) rotateY(-42deg) scale(.8)}
+
+  /* entrance stagger */
+  [data-anim]{opacity:0;transform:translateY(36px) scale(.98);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+  .active [data-anim]{opacity:1;transform:none;transition-delay:var(--d,.12s)}
+
+  h1,h2,h3,h4{font-family:var(--head);font-weight:bold}
+  .kicker{color:var(--accent);font-weight:bold;letter-spacing:.24em;text-transform:uppercase}
+  .accentbar{position:absolute;left:0;top:0;bottom:0;width:1.6%;background:linear-gradient(180deg,var(--accent),var(--emerald));z-index:6;box-shadow:0 0 30px var(--glow)}
+
+  /* glass primitives */
+  .glass{background:var(--glass);border:1px solid var(--gb);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+  .lift{transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s,border-color .4s;transform-style:preserve-3d}
+  .lift:hover{transform:translateY(-1.1vh) translateZ(2.4vw) rotateX(5deg);border-color:rgba(240,184,74,.55);
+    box-shadow:0 26px 50px rgba(0,0,0,.5),0 0 28px var(--glow)}
+
+  .topbar{position:absolute;top:3%;left:5%;right:5%;height:13%;display:flex;align-items:center;padding:0 2.4%;z-index:6;
+    background:linear-gradient(90deg,rgba(20,67,42,.85),rgba(14,46,28,.55));border:1px solid var(--gb);border-radius:14px;
+    backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .topbar .num{font-family:var(--head);color:var(--accent);font-size:3vw;text-shadow:0 0 22px rgba(240,184,74,.5)}
+  .topbar .ttl{font-family:var(--head);color:var(--textLight);font-size:2.3vw;margin-left:1.3vw}
+  .topbar .right{margin-left:auto;color:var(--soft);font-size:1.1vw;border:1px solid var(--gb);padding:.5vw 1vw;border-radius:30px;background:rgba(0,0,0,.2)}
+
+  /* ===== slide 1 cover ===== */
+  .cover-left{position:absolute;left:6%;top:0;bottom:0;width:53%;display:flex;flex-direction:column;justify-content:center;z-index:4}
+  .cover-left .kicker{font-size:1.15vw;margin-bottom:1.5vw}
+  .cover-left h1{font-size:3.7vw;line-height:1.1;margin-bottom:1.6vw;
+    background:linear-gradient(92deg,#fff,#bfe8cd);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 30px rgba(0,0,0,.3)}
+  .cover-sub{color:var(--soft);font-style:italic;font-size:1.4vw;line-height:1.55;margin-bottom:2vw;max-width:90%}
+  .tick{width:4vw;height:.45vw;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--emerald));margin-bottom:1.5vw;box-shadow:0 0 18px var(--glow)}
+  .who b{font-family:var(--body);color:#fff;font-size:1.6vw}
+  .who span{display:block;color:var(--soft);font-size:1.18vw;line-height:1.7;margin-top:.3vw}
+  .cover-right{position:absolute;right:3.5%;top:50%;transform:translateY(-50%);width:36%;height:74%;z-index:4;border-radius:20px;overflow:hidden;
+    border:1px solid var(--gb);box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 40px var(--glow);animation:bob 6s ease-in-out infinite}
+  .cover-right img{width:100%;height:100%;object-fit:cover}
+  @keyframes bob{0%,100%{transform:translateY(-50%) rotate(0deg)}50%{transform:translateY(-54%) rotate(.5deg)}}
+  .cube{position:absolute;z-index:3;border-radius:14px;opacity:.5}
+  .cube.c1{width:5vw;height:5vw;right:42%;top:16%;background:linear-gradient(135deg,var(--accent),transparent);animation:spin 14s linear infinite}
+  .cube.c2{width:3.4vw;height:3.4vw;right:6%;bottom:8%;background:linear-gradient(135deg,var(--emerald),transparent);animation:spin 10s linear infinite reverse}
+  @keyframes spin{0%{transform:rotate(0) rotateX(0)}100%{transform:rotate(360deg) rotateX(360deg)}}
+
+  /* ===== content wrappers ===== */
+  .body-area{position:absolute;top:20%;left:5%;right:5%;bottom:6%}
+  .lead{font-family:var(--head);font-size:1.95vw;color:#fff;margin-bottom:2vw}
+
+  /* slide 2 */
+  .row2{display:flex;gap:4%;height:100%}
+  .profile{width:42%;padding:3% 3%;display:flex;flex-direction:column;justify-content:center}
+  .profile .top{display:flex;align-items:center;gap:1.3vw;margin-bottom:1.8vw}
+  .avatar{width:5.2vw;height:5.2vw;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-family:var(--head);font-size:2.2vw;color:#08230f;background:linear-gradient(135deg,var(--accent),var(--emerald));box-shadow:0 0 26px var(--glow)}
+  .profile .name{font-family:var(--body);font-weight:bold;font-size:1.75vw;color:#fff}
+  .profile .nim{color:var(--muted);font-size:1.2vw}
+  .field{margin-top:1.1vw}
+  .field .l{color:var(--emerald);font-weight:bold;font-size:1.02vw;letter-spacing:.04em}
+  .field .v{color:var(--textLight);font-size:1.32vw}
+  .agenda{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .agenda h3{font-size:1.8vw;color:#fff;margin-bottom:1.8vw}
+  .arow{display:flex;align-items:center;gap:1.1vw;margin-bottom:1.4vw;padding:1vw 1.2vw}
+  .badge{width:2.6vw;height:2.6vw;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:bold;
+    font-size:1.3vw;color:#06210f;background:linear-gradient(135deg,var(--emerald),#1f9a55);box-shadow:0 0 18px var(--glow)}
+  .arow b{font-size:1.45vw;color:#fff}
+  .arow span{color:var(--muted);font-size:1.18vw;margin-left:.5vw}
+
+  /* slide 3 */
+  .cards{display:flex;gap:2.4%}
+  .pcard{flex:1;padding:1.9vw 1.6vw;position:relative;overflow:hidden}
+  .pcard::before{content:'';position:absolute;left:0;top:0;right:0;height:5px;background:linear-gradient(90deg,var(--accent),var(--emerald))}
+  .pcard h4{font-family:var(--body);color:var(--accent);font-size:1.5vw;margin-bottom:1vw}
+  .pcard p{color:var(--soft);font-size:1.18vw;line-height:1.55}
+  .solution{margin-top:2.2vw;padding:1.5vw 2vw;border-radius:16px;position:relative;overflow:hidden;
+    background:linear-gradient(90deg,rgba(240,184,74,.16),rgba(46,190,107,.10));border:1px solid rgba(240,184,74,.35);backdrop-filter:blur(10px)}
+  .solution .l{color:var(--accent);font-weight:bold;font-size:1.1vw;letter-spacing:.22em;margin-bottom:.5vw}
+  .solution p{color:#fff;font-size:1.32vw;line-height:1.5}
+
+  /* slide 4 */
+  .eyebrow{color:var(--accent);font-weight:bold;font-size:1.2vw;letter-spacing:.22em;margin-bottom:1vw}
+  .h-big{color:#fff;font-size:2.8vw;margin-bottom:2.2vw;text-shadow:0 0 30px rgba(0,0,0,.35)}
+  .flow{display:flex;align-items:stretch;gap:0;margin-bottom:2.6vw}
+  .fbox{flex:1;padding:1.3vw .8vw;text-align:center;border-radius:14px}
+  .fbox.amber{border-color:rgba(240,184,74,.5)}
+  .fbox b{font-family:var(--body);display:block;color:#fff;font-size:1.32vw;line-height:1.2;margin-bottom:.5vw}
+  .fbox span{color:var(--muted);font-size:.95vw}
+  .arrow{display:flex;align-items:center;color:var(--accent);font-size:1.9vw;padding:0 .55vw;text-shadow:0 0 14px rgba(240,184,74,.6)}
+  .exp{list-style:none}
+  .exp li{position:relative;color:var(--soft);font-size:1.32vw;line-height:1.45;padding-left:1.7vw;margin-bottom:1vw}
+  .exp li::before{content:'';position:absolute;left:0;top:.5vw;width:.8vw;height:.8vw;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--emerald));box-shadow:0 0 12px var(--glow)}
+
+  /* slide 5 */
+  .demo-left{position:absolute;left:6%;top:0;bottom:0;width:46%;display:flex;flex-direction:column;justify-content:center;z-index:4}
+  .demo-left h1{font-size:3.5vw;line-height:1.1;margin:.6vw 0 1.6vw;background:linear-gradient(92deg,#fff,#bfe8cd);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .demo-left p{color:var(--soft);font-size:1.45vw;line-height:1.6}
+  .demo-right{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:42%;height:78%;border-radius:20px;overflow:hidden;
+    border:1px solid var(--gb);box-shadow:0 30px 60px rgba(0,0,0,.55),0 0 40px var(--glow);animation:bob 6s ease-in-out infinite;z-index:4}
+  .demo-right img{width:100%;height:100%;object-fit:cover}
+
+  /* slide 6 */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2%;height:88%}
+  .scard{display:flex;align-items:center;gap:1vw;padding:0 1.4vw}
+  .scard .badge{width:2.9vw;height:2.9vw;font-size:1.4vw}
+  .scard b{font-family:var(--body);font-size:1.42vw;color:#fff;line-height:1.2}
+  .gridnote{position:absolute;bottom:-1%;left:0;right:0;text-align:center;color:var(--muted);font-style:italic;font-size:1.05vw}
+
+  /* slide 7 */
+  .two{display:flex;gap:4%;margin-top:1.3vw;height:54%}
+  .imgpanel{width:42%;border-radius:18px;overflow:hidden;border:1px solid var(--gb);box-shadow:0 24px 50px rgba(0,0,0,.5),0 0 34px var(--glow)}
+  .imgpanel img{width:100%;height:100%;object-fit:cover;display:block}
+  .results{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.3vw}
+  .rrow{padding:1.1vw 1.3vw;display:flex;flex-direction:column;gap:.3vw}
+  .rrow b{color:var(--accent);font-size:1.4vw}
+  .rrow span{color:var(--soft);font-size:1.18vw;line-height:1.45}
+  .closing{position:absolute;left:5%;right:5%;bottom:5%;padding:1.4vw 2vw;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:2vw;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));box-shadow:0 16px 40px rgba(240,184,74,.3)}
+  .closing p{color:#08230f;font-weight:bold;font-size:1.4vw;line-height:1.4}
+  .closing .ty{font-family:var(--head);font-style:italic;color:#08230f;font-size:1.9vw;white-space:nowrap}
+
+  /* controls */
+  #counter{position:absolute;bottom:3.2%;left:3%;color:var(--soft);font-size:1.05vw;z-index:30;font-variant-numeric:tabular-nums;
+    background:rgba(0,0,0,.25);border:1px solid var(--gb);padding:.4vw .9vw;border-radius:30px;backdrop-filter:blur(8px)}
+  #dots{position:absolute;bottom:3.5%;left:50%;transform:translateX(-50%);display:flex;gap:.8vw;z-index:30}
+  .dot{width:.85vw;height:.85vw;border-radius:50%;background:rgba(255,255,255,.25);cursor:pointer;transition:all .3s}
+  .dot.active{background:linear-gradient(90deg,var(--accent),var(--emerald));width:2.6vw;border-radius:1vw;box-shadow:0 0 14px var(--glow)}
+  #nav{position:absolute;bottom:2.6%;right:3%;display:flex;gap:1vw;z-index:30}
+  .navbtn{width:3.1vw;height:3.1vw;border-radius:50%;border:1px solid var(--gb);background:rgba(255,255,255,.08);color:#fff;font-size:1.5vw;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all .25s}
+  .navbtn:hover{background:linear-gradient(135deg,var(--accent),var(--emerald));color:#08230f;transform:translateY(-2px);box-shadow:0 0 22px var(--glow)}
+  #progress{position:absolute;top:0;left:0;height:.5%;z-index:40;background:linear-gradient(90deg,var(--accent),var(--emerald));transition:width .5s ease;box-shadow:0 0 14px var(--glow)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+  <div class="grain"></div>
+  <div id="progress"></div>
+  <div id="deck">
+
+    <!-- SLIDE 1 -->
+    <section class="slide active">
+      <div class="accentbar"></div>
+      <div class="cube c1"></div><div class="cube c2"></div>
+      <div class="cover-left">
+        <div class="kicker" data-anim style="--d:.1s">Video Demo &middot; Sidang Tugas Akhir</div>
+        <h1 data-anim style="--d:.2s">Modul Donasi Terintegrasi Rekyndness.id</h1>
+        <div class="cover-sub" data-anim style="--d:.35s">Integrasi API Agregator Pengiriman (Everpro) &amp; Payment Gateway (Midtrans) untuk distribusi donasi mainan paska-pakai</div>
+        <div class="tick" data-anim style="--d:.5s"></div>
+        <div class="who" data-anim style="--d:.6s"><b>Arya Isnaidi</b><span>0110222146 &nbsp;&middot;&nbsp; Teknik Informatika<br>STT Terpadu Nurul Fikri &nbsp;&middot;&nbsp; 2026</span></div>
+      </div>
+      <div class="cover-right" data-anim style="--d:.4s"><img src="img_cover.png" alt="Ilustrasi donasi mainan"></div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div class="topbar"><span class="num">01</span><span class="ttl">Perkenalan</span><span class="right">~30 detik</span></div>
+      <div class="body-area"><div class="row2">
+        <div class="profile glass lift" data-anim style="--d:.15s">
+          <div class="top"><div class="avatar">AI</div><div><div class="name">Arya Isnaidi</div><div class="nim">NIM 0110222146</div></div></div>
+          <div class="field"><div class="l">Program Studi</div><div class="v">Teknik Informatika</div></div>
+          <div class="field"><div class="l">Institusi</div><div class="v">STT Terpadu Nurul Fikri</div></div>
+          <div class="field"><div class="l">Mitra Penelitian</div><div class="v">Bank Sampah Asri, Depok</div></div>
+        </div>
+        <div class="agenda">
+          <h3 data-anim style="--d:.2s">Yang akan ditampilkan dalam video ini</h3>
+          <div class="arow glass lift" data-anim style="--d:.3s"><div class="badge">1</div><div><b>Masalah</b><span>Kendala distribusi &amp; logistik donasi</span></div></div>
+          <div class="arow glass lift" data-anim style="--d:.4s"><div class="badge">2</div><div><b>Arsitektur</b><span>Alur integrasi Everpro &amp; Midtrans</span></div></div>
+          <div class="arow glass lift" data-anim style="--d:.5s"><div class="badge">3</div><div><b>Demo Sistem</b><span>Alur lengkap donasi end-to-end</span></div></div>
+          <div class="arow glass lift" data-anim style="--d:.6s"><div class="badge">4</div><div><b>Kesimpulan</b><span>Hasil &amp; pencapaian penelitian</span></div></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div class="topbar"><span class="num">02</span><span class="ttl">Masalah yang Diselesaikan</span><span class="right">~30 detik</span></div>
+      <div class="body-area">
+        <div class="lead" data-anim style="--d:.15s">Distribusi donasi mainan paska-pakai masih dikelola manual</div>
+        <div class="cards">
+          <div class="pcard glass lift" data-anim style="--d:.28s"><h4>Logistik manual</h4><p>Penjadwalan penjemputan &amp; pengiriman dicatat manual, rawan kesalahan administrasi.</p></div>
+          <div class="pcard glass lift" data-anim style="--d:.4s"><h4>Status tidak transparan</h4><p>Donatur sulit memantau posisi &amp; status barang donasi yang dikirim.</p></div>
+          <div class="pcard glass lift" data-anim style="--d:.52s"><h4>Biaya kirim rumit</h4><p>Pengelolaan ongkos kirim belum tercatat rapi dan tidak otomatis.</p></div>
+        </div>
+        <div class="solution" data-anim style="--d:.66s"><div class="l">SOLUSI</div><p>Modul donasi terintegrasi yang mengotomatiskan penjemputan, penerbitan resi, dan pemantauan status logistik dalam satu alur kerja.</p></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div class="accentbar"></div>
+      <div class="body-area" style="top:9%">
+        <div class="eyebrow" data-anim style="--d:.12s">03 &nbsp;&middot;&nbsp; Arsitektur Singkat</div>
+        <h2 class="h-big" data-anim style="--d:.2s">Alur Integrasi Sistem</h2>
+        <div class="flow">
+          <div class="fbox glass lift" data-anim style="--d:.3s"><b>Donatur / Admin</b><span>Frontend React + Inertia.js</span></div>
+          <div class="arrow" data-anim style="--d:.36s">&rarr;</div>
+          <div class="fbox glass lift" data-anim style="--d:.42s"><b>Server Rekyndness.id</b><span>Backend Laravel &middot; SQLite/MySQL</span></div>
+          <div class="arrow" data-anim style="--d:.48s">&rarr;</div>
+          <div class="fbox glass lift" data-anim style="--d:.54s"><b>Everpro</b><span>API Agregator Pengiriman</span></div>
+          <div class="arrow" data-anim style="--d:.6s">&rarr;</div>
+          <div class="fbox glass lift amber" data-anim style="--d:.66s"><b>Midtrans</b><span>Payment Gateway</span></div>
+        </div>
+        <ul class="exp">
+          <li data-anim style="--d:.72s">Donatur mengajukan donasi &amp; memilih penjemputan (pickup) lewat browser.</li>
+          <li data-anim style="--d:.8s">Server memproses, memotong saldo deposit, dan memanggil API Everpro untuk booking order + resi (AWB).</li>
+          <li data-anim style="--d:.88s">Everpro mengirim update status pengiriman ke server via webhook secara real-time.</li>
+          <li data-anim style="--d:.96s">Midtrans digunakan admin untuk top-up saldo deposit operasional platform.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <div class="demo-left">
+        <div class="eyebrow" data-anim style="--d:.12s">04 &nbsp;&middot;&nbsp; Demo Sistem</div>
+        <h1 data-anim style="--d:.22s">Alur Donasi End-to-End</h1>
+        <p data-anim style="--d:.36s">Dari pengajuan donasi, booking kurir otomatis, hingga pelacakan status pengiriman secara real-time dalam satu sistem terpadu.</p>
+      </div>
+      <div class="demo-right" data-anim style="--d:.3s"><img src="img_track.png" alt="Mockup tracking pengiriman"></div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <div class="topbar"><span class="num">04</span><span class="ttl">Demo Sistem</span><span class="right">9 langkah</span></div>
+      <div class="body-area">
+        <div class="grid">
+          <div class="scard glass lift" data-anim style="--d:.16s"><div class="badge">1</div><b>Registrasi / Login</b></div>
+          <div class="scard glass lift" data-anim style="--d:.22s"><div class="badge">2</div><b>Katalog donasi</b></div>
+          <div class="scard glass lift" data-anim style="--d:.28s"><div class="badge">3</div><b>Pengajuan donasi</b></div>
+          <div class="scard glass lift" data-anim style="--d:.34s"><div class="badge">4</div><b>Penentuan lokasi pickup</b></div>
+          <div class="scard glass lift" data-anim style="--d:.4s"><div class="badge">5</div><b>Booking order Everpro</b></div>
+          <div class="scard glass lift" data-anim style="--d:.46s"><div class="badge">6</div><b>Nomor resi / AWB</b></div>
+          <div class="scard glass lift" data-anim style="--d:.52s"><div class="badge">7</div><b>Tracking status</b></div>
+          <div class="scard glass lift" data-anim style="--d:.58s"><div class="badge">8</div><b>Top-up saldo Midtrans</b></div>
+          <div class="scard glass lift" data-anim style="--d:.64s"><div class="badge">9</div><b>Dashboard admin</b></div>
+        </div>
+        <div class="gridnote" data-anim style="--d:.74s">Alur lengkap: pengajuan donasi &rarr; persetujuan admin &rarr; booking kurir otomatis &rarr; pelacakan status real-time</div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <div class="accentbar"></div>
+      <div class="body-area" style="top:9%">
+        <div class="eyebrow" data-anim style="--d:.12s">05 &nbsp;&middot;&nbsp; Penutup &amp; Kesimpulan</div>
+        <h2 class="h-big" data-anim style="--d:.2s;margin-bottom:.4vw">Sistem berjalan sesuai kebutuhan</h2>
+        <div class="two">
+          <div class="imgpanel" data-anim style="--d:.3s"><img src="img_impact.png" alt="Ilustrasi dampak donasi"></div>
+          <div class="results">
+            <div class="rrow glass lift" data-anim style="--d:.4s"><b>Everpro</b><span>Booking order, resi (AWB) &amp; update status via webhook otomatis.</span></div>
+            <div class="rrow glass lift" data-anim style="--d:.5s"><b>Midtrans</b><span>Top-up saldo deposit operasional untuk membayar ongkir kurir.</span></div>
+            <div class="rrow glass lift" data-anim style="--d:.6s"><b>Pengujian</b><span>Black-Box (Cypress) &amp; UAT: sistem memenuhi kebutuhan pengguna.</span></div>
+          </div>
+        </div>
+        <div class="closing" data-anim style="--d:.72s"><p>Distribusi donasi mainan paska-pakai kini lebih terstruktur, transparan, dan efisien.</p><span class="ty">Terima kasih</span></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="counter">01 / 07</div>
+  <div id="dots"></div>
+  <div id="nav"><button class="navbtn" id="prev">&#8249;</button><button class="navbtn" id="next">&#8250;</button></div>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const total=slides.length; let idx=0;
+  const counter=document.getElementById('counter'),progress=document.getElementById('progress'),dotsWrap=document.getElementById('dots');
+  slides.forEach((_,i)=>{const d=document.createElement('div');d.className='dot'+(i===0?' active':'');d.onclick=()=>go(i);dotsWrap.appendChild(d);});
+  const dots=[...document.querySelectorAll('.dot')];
+  const pad=n=>String(n).padStart(2,'0');
+  function go(n){
+    idx=(n+total)%total;
+    slides.forEach((s,i)=>{s.classList.toggle('active',i===idx);s.classList.toggle('left',i<idx);s.classList.toggle('right',i>idx);});
+    dots.forEach((d,i)=>d.classList.toggle('active',i===idx));
+    counter.textContent=pad(idx+1)+' / '+pad(total);
+    progress.style.width=((idx+1)/total*100)+'%';
+  }
+  const next=()=>go(idx+1),prev=()=>go(idx-1);
+  document.getElementById('next').onclick=next;document.getElementById('prev').onclick=prev;
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next();}
+    if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev();}
+    if(e.key==='Home')go(0);if(e.key==='End')go(total-1);
+    if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+  let sx=0;
+  addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+  addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)dx<0?next():prev();},{passive:true});
+  // pointer parallax on aurora + subtle deck tilt
+  const deck=document.getElementById('deck'),b1=document.querySelector('.b1'),b2=document.querySelector('.b2'),b3=document.querySelector('.b3');
+  addEventListener('pointermove',e=>{
+    const x=(e.clientX/innerWidth-.5),y=(e.clientY/innerHeight-.5);
+    b1.style.marginLeft=(x*40)+'px';b1.style.marginTop=(y*40)+'px';
+    b2.style.marginLeft=(x*-55)+'px';b2.style.marginTop=(y*-35)+'px';
+    b3.style.marginLeft=(x*30)+'px';
+    deck.style.transform='rotateY('+(x*2.5)+'deg) rotateX('+(y*-2.5)+'deg)';
+  });
+  go(0);
+</script>
+</body>
+</html>
